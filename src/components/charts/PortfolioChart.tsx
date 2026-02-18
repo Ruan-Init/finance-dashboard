@@ -56,7 +56,6 @@ export default function PortfolioChart() {
       <div className="absolute inset-0 bg-gradient-to-br from-neon-purple/5 via-transparent to-neon-blue/5" />
 
       <div className="relative z-10">
-
         <div className="h-60 md:h-80">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
