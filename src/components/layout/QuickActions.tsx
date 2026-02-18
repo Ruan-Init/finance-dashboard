@@ -4,8 +4,9 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, ArrowDownLeft, RefreshCw, PieChart } from "lucide-react";
 
 import { useApp } from "@/context/AppContext";
+import { translations } from "@/lib/translations";
 
-const actions = (t: (key: string) => string) => [
+const actions = (t: (key: keyof (typeof translations)["en"]) => string) => [
   {
     icon: ArrowDownLeft,
     label: t("buy"),
