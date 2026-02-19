@@ -6,12 +6,51 @@ import StatsCard from "@/components/cards/StatsCard";
 import AssetCard from "@/components/cards/AssetCard";
 import PortfolioChart from "@/components/charts/PortfolioChart";
 import TransactionList from "@/components/cards/TransactionList";
-import { portfolioData, assets } from "@/lib/data";
+import { PortfolioData, assets as initialAssets, Asset } from "@/lib/data";
 import { Wallet, TrendingUp, DollarSign, PieChart } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { useState, useEffect } from "react";
 
 export default function DashboardPage() {
   const { t } = useApp();
+
+  // state for assets, starts with static mock data
+  const [assets, setAssets] = useState<Asset[]>(initialAssets);
+  const [portfolioData, setPortfolioData] = useState<PortfolioData>(() =>
+    calculatePortfolio(initialAssets),
+  );
+
+  // fetch new prices every 5 seconds
+  useEffect(() => {
+    let canceled = false;
+
+    async function fetchPrices() {
+      try {
+        const res = await fetch("/api/prices");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!canceled && data?.assets) {
+          setAssets(data.assets);
+        }
+      } catch (e) {
+        console.warn("failed to fetch prices", e);
+      }
+    }
+
+    // initial load and interval
+    fetchPrices();
+    const id = setInterval(fetchPrices, 5000);
+    return () => {
+      canceled = true;
+      clearInterval(id);
+    };
+  }, []);
+
+  // whenever assets change, recalc portfolio summary
+  useEffect(() => {
+    setPortfolioData(calculatePortfolio(assets));
+  }, [assets]);
+
   return (
     <div className="min-h-screen relative">
       {/* Main container */}
@@ -88,4 +127,29 @@ export default function DashboardPage() {
       </div>
     </div>
   );
+}
+
+// helper to recompute portfolio summary from latest asset list
+function calculatePortfolio(list: Asset[]): PortfolioData {
+  const totalValue = list.reduce((sum, a) => sum + a.value, 0);
+  const dailyChange = list.reduce(
+    (sum, a) => sum + a.value * (a.change24h / 100),
+    0,
+  );
+  const dailyChangePercent =
+    totalValue && totalValue - dailyChange
+      ? (dailyChange / (totalValue - dailyChange)) * 100
+      : 0;
+  const totalInvested = 120000; // keep static for demo
+  const totalProfit = totalValue - totalInvested;
+  const profitPercent = totalInvested ? (totalProfit / totalInvested) * 100 : 0;
+
+  return {
+    totalValue,
+    dailyChange,
+    dailyChangePercent,
+    totalInvested,
+    totalProfit,
+    profitPercent,
+  };
 }
